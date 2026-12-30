@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "beonhopyo"
+version = "0.1.0"
+description = "Numbered tickets for ports, test databases, simulators and other things parallel agents on one machine must share."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Hyeon-Joong Kim" }]
+requires-python = ">=3.11"
+dependencies = []
+keywords = ["agents", "claude-code", "mcp", "queue", "semaphore", "ports"]
+classifiers = ["Intended Audience :: Developers", "Programming Language :: Python :: 3", "Topic :: Software Development"]
+
+[project.optional-dependencies]
+mcp = ["mcp>=2.4,<3"]
+test = ["beonhopyo[mcp]", "pytest>=8", "pytest-xdist>=3"]
+
+[project.scripts]
+beonhopyo = "beonhopyo.cli:main"
+
+[project.urls]
+Source = "https://github.com/hyeonjoong/beonhopyo"
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "examples", "docs", "README.md", "README.ko.md", "CHANGELOG.md", "LICENSE"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 180
+lint.select = ["E", "F", "I", "B", "UP", "W"]

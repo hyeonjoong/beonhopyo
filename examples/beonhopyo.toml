@@ -1,0 +1,24 @@
+# Put this in your project as beonhopyo.toml, or in the state folder for the whole machine.
+# A name means the same pool in every project on this machine. Names may hold a slash: myapp/testdb.
+# Things that exist once, such as testdb, and single ports work without any declaration.
+
+# Things with names. One request gets one of them, as BEONHOPYO_SIMULATOR.
+[pool.simulator]
+names = ["iPhone 17", "iPhone 17 Pro", "iPad Air"]
+
+# Things that only differ by number: BEONHOPYO_GPU is 1 or 2.
+[pool.gpu]
+count = 2
+
+# An amount that is split: --need memory=4GB
+[pool.memory]
+total = "12GB"
+
+# At most so many uses in any 60 seconds: --need api or --need api=5
+# Also: per_second, per_hour, per_day.
+[pool.api]
+per_minute = 60
+
+# A port from a range under a name of its own: BEONHOPYO_WEB
+[pool.web]
+ports = "3000-3010"
