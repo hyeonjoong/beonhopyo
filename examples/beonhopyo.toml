@@ -1,5 +1,6 @@
 # Put this in your project as beonhopyo.toml, or in the state folder for the whole machine.
-# A name means the same pool in every project on this machine. Names may hold a slash: myapp/testdb.
+# A name means the same pool in every project on this machine. Names may hold a slash, and need quotes here then:
+# [pool."myapp/testdb"]
 # Things that exist once, such as testdb, and single ports work without any declaration.
 
 # Things with names. One request gets one of them, as BEONHOPYO_SIMULATOR.

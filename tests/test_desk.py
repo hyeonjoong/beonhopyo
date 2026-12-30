@@ -294,6 +294,30 @@ def test_bad_needs(needs, message):
         parse_needs(needs, POOLS)
 
 
+@pytest.mark.parametrize("text", ["api=60/minutes", "api=60 per min", "m=12G", "m=1,000MB", "m=12,000", "gpu=2.5", "gpu=-1", "web=3000-3010"])
+def test_an_amount_we_cannot_read_is_not_taken_as_a_name(text):
+    with pytest.raises(Problem, match="is not an amount this tool knows"):
+        pool_from_text(text)
+
+
+def test_names_with_digits_still_work():
+    assert pool_from_text("sim=iPhone 17,17 Pro").units == ("iPhone 17", "17 Pro")
+    assert pool_from_text("slot=1,2,30").units == ("1", "2", "30")
+
+
+def test_a_slash_needs_quotes_in_the_file(tmp_path):
+    file = tmp_path / "beonhopyo.toml"
+    file.write_text('[pool."shop/testdb"]\ncount = 2', encoding="utf-8")
+    assert find_pools(tmp_path, tmp_path / "home")["shop/testdb"].capacity() == 2
+    for name in ("shop/testdb", "shop.testdb"):
+        file.write_text(f"[pool.{name}]\ncount = 2", encoding="utf-8")
+        with pytest.raises(Problem) as e:
+            find_pools(tmp_path, tmp_path / "home")
+        assert str(e.value).endswith(f'Write [pool."{name}"].')
+    with pytest.raises(Problem, match=r'or a \[pool\."shop/testdb"\] section'):
+        parse_needs(["shop/testdb=2"], {})
+
+
 def test_similar_names_of_single_things_are_separate(world):
     assert world.ask("app1/testdb").mine
     b = world.ask("app2/testdb")

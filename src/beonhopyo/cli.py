@@ -30,7 +30,11 @@ def main(argv=None) -> int:
     if "--" in argv:
         cut = argv.index("--")
         argv, command = argv[:cut], argv[cut + 1 :]
-    a = parser().parse_args(argv)
+    ap = parser()
+    a, extra = ap.parse_known_args(argv)
+    if extra:
+        hint = ' Write "--" before the command, such as: beonhopyo run --need testdb -- npm test' if a.cmd == "run" and command is None else ""
+        ap.error(f"unrecognized arguments: {' '.join(extra)}.{hint}")
     a.command = command
     if command is not None and a.cmd != "run":
         print(f'Error: "--" and a command only belong to "beonhopyo run", not to "{a.cmd}".', file=sys.stderr)
@@ -115,13 +119,45 @@ def time_text(s: float) -> str:
 
 
 def needs_of(a, desk: Desk) -> list[Need]:
-    here = find_pools(Path.cwd(), desk.folder, a.config)
+    try:
+        folder = Path.cwd()
+    except FileNotFoundError as e:  # a worktree that was removed while an agent was in it
+        raise Problem("The current folder does not exist any more. Go to another one first.") from e
+    here = find_pools(folder, desk.folder, a.config)
     here.update({p.name: p for p in map(pool_from_text, a.pool)})
     return parse_needs(a.need, {**desk.known_pools(), **here})
 
 
 def say(text: str) -> None:
     print(f"beonhopyo: {text}", file=sys.stderr, flush=True)
+
+
+def under(desk: Desk, needs: list[Need]) -> tuple[str | None, dict[str, str] | None, list[str], str | None]:
+    """The tickets this process already runs under: our own and, for a run inside a run inside a run, those around it.
+    Returns the number and variables of one that covers these needs, or else the numbers of all and why we must not wait."""
+    around = [t for t in (os.environ.get("BEONHOPYO_TICKET", "") + "," + os.environ.get("BEONHOPYO_OUTER", "")).split(",") if t.isdecimal()]
+    held = []
+    for outer in around:
+        try:
+            covered = desk.inside(int(outer), needs)
+        except LookupError:
+            continue  # left over from a ticket that has ended
+        if covered is not None:
+            return outer, covered, [], None
+        held.append(outer)
+    if not held:
+        return None, None, [], None
+    why = f"This already runs under ticket {held[0]}. Waiting for more while holding something can block everybody, so ask for everything in the outer request."
+    return None, None, held, why
+
+
+def ask_by_hand(desk: Desk, needs: list[Need], who: str, hold: float) -> Ticket:
+    """For take and its MCP twin. Under a ticket that covers the needs already, a second one would wait for the first forever."""
+    outer, covered, _, nested = under(desk, needs)
+    if covered is not None:
+        values = ", ".join(f"{k}={v}" for k, v in covered.items())
+        raise Problem(f"This already runs under ticket {outer}, which holds all of this until its command ends. Just use it: {values}")
+    return desk.ask(needs, who, wrapped=False, pid=os.getpid(), seconds=hold, now_or_never=nested)
 
 
 # run
@@ -136,22 +172,9 @@ def run(a) -> int:
         return 127
     with Desk() as desk:
         needs = needs_of(a, desk)
-        nested = None
-        # Our own ticket and, for a run inside a run inside a run, those around it.
-        around = [t for t in (os.environ.get("BEONHOPYO_TICKET", "") + "," + os.environ.get("BEONHOPYO_OUTER", "")).split(",") if t.isdecimal()]
-        held = []
-        for outer in around:
-            try:
-                covered = desk.inside(int(outer), needs)
-                if covered is not None:
-                    return Child(program, a.command, covered).finish()
-                held.append(outer)
-                nested = nested or (
-                    f"This already runs under ticket {outer}. Waiting for more while holding something can block everybody, "
-                    "so ask for everything in the outer request."
-                )
-            except LookupError:
-                pass  # left over from a ticket that has ended
+        _, covered, held, nested = under(desk, needs)
+        if covered is not None:
+            return Child(program, a.command, covered).finish()
 
         def stop(signum, _frame):
             raise SystemExit(128 + signum)
@@ -273,7 +296,7 @@ def take(a) -> int:
     check_pid(a.pid)
     with Desk() as desk:
         needs = needs_of(a, desk)
-        ticket = desk.ask(needs, a.who, wrapped=False, pid=os.getpid(), seconds=a.hold)
+        ticket = ask_by_hand(desk, needs, a.who, a.hold)
         return hold(desk, ticket.id, a)
 
 

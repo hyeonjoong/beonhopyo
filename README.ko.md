@@ -18,7 +18,7 @@ pip install git+https://github.com/hyeonjoong/beonhopyo
 beonhopyo run --need testdb --need port:3000-3010 -- npm test
 ```
 
-테스트 DB와 포트 하나가 모두 빌 때까지 기다렸다가 실행하고, 끝나면 돌려줍니다. 받은 포트는 `BEONHOPYO_PORT` 환경 변수에 있습니다. `beonhopyo status`로 누가 무엇을 쓰고 누가 기다리는지 봅니다.
+테스트 DB와 포트 하나가 모두 빌 때까지 기다렸다가 실행하고, 끝나면 돌려줍니다. 받은 포트는 `BEONHOPYO_PORT` 환경 변수에 있습니다. 포트를 여럿 요청하면 `3000,3001`처럼 이어서 들어 있고, `BEONHOPYO_PORT_1`, `BEONHOPYO_PORT_2`에 하나씩 나뉘어 있습니다. `beonhopyo status`로 누가 무엇을 쓰고 누가 기다리는지 봅니다.
 
 CLAUDE.md나 AGENTS.md에 한 줄만 적어 두면 됩니다.
 
@@ -26,7 +26,7 @@ CLAUDE.md나 AGENTS.md에 한 줄만 적어 두면 됩니다.
 이 컴퓨터에서 다른 에이전트도 일한다. 테스트는 이렇게 실행할 것: beonhopyo run --need testdb -- npm test
 ```
 
-`testdb` 같은 이름과 포트는 선언 없이 씁니다. 시뮬레이터 3대, 메모리 12GB, 분당 60회 같은 것은 `beonhopyo.toml`에 적습니다. [예시 파일](https://github.com/hyeonjoong/beonhopyo/blob/main/examples/beonhopyo.toml)을 참고하세요. 같은 이름은 컴퓨터 전체에서 같은 것을 뜻하므로, 프로젝트마다 DB가 따로 있으면 `shop/testdb`처럼 나눕니다.
+`testdb` 같은 이름과 포트는 선언 없이 씁니다. 시뮬레이터 3대, 메모리 12GB, 분당 60회 같은 것은 `beonhopyo.toml`에 적습니다. [예시 파일](https://github.com/hyeonjoong/beonhopyo/blob/main/examples/beonhopyo.toml)을 참고하세요. 같은 이름은 컴퓨터 전체에서 같은 것을 뜻하므로, 프로젝트마다 DB가 따로 있으면 `shop/testdb`처럼 나눕니다. 이런 이름은 파일에서 따옴표로 감쌉니다: `[pool."shop/testdb"]`.
 
 ## 명령 하나로 감쌀 수 없을 때
 
@@ -34,7 +34,7 @@ CLAUDE.md나 AGENTS.md에 한 줄만 적어 두면 됩니다.
 beonhopyo take --need simulator --as reviewer --for 20m
 ```
 
-번호와 받은 것을 알려 줍니다. 다 쓰면 `beonhopyo give 12`, 시간이 더 필요하면 `beonhopyo keep 12 --for 20m`입니다. 90초 안에 차례가 오지 않으면 종료 코드 75로 끝나고 자리는 유지되며, `beonhopyo wait 12`로 이어서 기다립니다. MCP 서버는 `beonhopyo serve`입니다.
+번호와 받은 것을 알려 줍니다. 다 쓰면 `beonhopyo give 12`, 시간이 더 필요하면 `beonhopyo keep 12 --for 20m`입니다. 90초 안에 차례가 오지 않으면 종료 코드 75로 끝나고 자리는 유지되며, `beonhopyo wait 12`로 이어서 기다립니다. 셸이 없는 에이전트는 MCP로 같은 일을 합니다. `pip install "beonhopyo[mcp] @ git+https://github.com/hyeonjoong/beonhopyo"`로 설치하고 `claude mcp add beonhopyo -- beonhopyo serve`로 등록합니다.
 
 ## 지키는 것
 
@@ -45,7 +45,7 @@ beonhopyo take --need simulator --as reviewer --for 20m
 
 ## 시험 결과
 
-macOS에서 테스트 62개를 통과했습니다. 따로 40초 동안 명령 655개를 경쟁시키고 그중 172개를 강제 종료했을 때 같은 것이 두 번 나간 일은 없었습니다. Claude Haiku 5개를 동시에 돌린 시험에서는 그냥 실행했을 때 3개만 통과를 보고했고(검사 9회 중 6회 실패), 번호표로 실행했을 때 5개 모두 통과했습니다(5회 중 실패 0회). 조건마다 한 번씩이고, 번호표 쪽에는 무엇이 필요한지도 알려 주었으므로 효과 크기를 잰 것은 아닙니다.
+macOS에서 테스트 76개를 통과했습니다. 따로 40초 동안 명령 655개를 경쟁시키고 그중 172개를 강제 종료했을 때 같은 것이 두 번 나간 일은 없었습니다. Claude Haiku 5개를 동시에 돌린 시험에서는 그냥 실행했을 때 3개만 통과를 보고했고(검사 9회 중 6회 실패), 번호표로 실행했을 때 5개 모두 통과했습니다(5회 중 실패 0회). 조건마다 한 번씩이고, 번호표 쪽에는 무엇이 필요한지도 알려 주었으므로 효과 크기를 잰 것은 아닙니다.
 
 ## 한계
 

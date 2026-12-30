@@ -11,7 +11,7 @@ from contextlib import closing
 
 import pytest
 
-from beonhopyo.cli import exit_code, launch
+from beonhopyo.cli import exit_code, launch, main
 from beonhopyo.needs import Problem
 from beonhopyo.ports import is_free
 
@@ -193,6 +193,38 @@ def test_run_inside_run(cli):
     cli("take", "--need", "other")
     code, _, err = cli("run", "--need", "testdb", "--", *inner, "other", "--", *PY, "print('in')")
     assert code == 1 and "already runs under ticket" in err and "Not free now: other is held by #" in err
+
+
+def test_take_inside_run_never_waits(cli):
+    take = [*ME, "take", "--timeout", "0", "--need"]
+    code, out, err = cli("run", "--need", "testdb", "--", *take, "testdb")
+    assert (code, out) == (1, "") and "already runs under ticket 1, which holds all of this" in err and err.strip().endswith("BEONHOPYO_TESTDB=1")
+    assert tickets(cli) == []  # it used to leave a waiting ticket behind, which blocked everybody for 5 minutes
+    cli("take", "--need", "other")
+    code, out, err = cli("run", "--need", "testdb", "--", *take, "other")
+    assert (code, out) == (1, "") and "ask for everything in the outer request" in err and "Not free now: other is held by #2" in err
+    code, out, _ = cli("run", "--need", "testdb", "--", *take, "third")
+    assert code == 0 and "BEONHOPYO_THIRD=1" in out
+
+
+def test_forgotten_dashes(cli):
+    code, _, err = cli("run", "--need", "testdb", "npm", "test")
+    assert code == 2 and "unrecognized arguments: npm test." in err and 'Write "--" before the command' in err
+
+
+def test_removed_folder(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("BEONHOPYO_HOME", str(tmp_path / "state"))
+    monkeypatch.setattr(os, "getcwd", lambda: (_ for _ in ()).throw(FileNotFoundError(2, "gone")))
+    assert main(["take", "--need", "testdb"]) == 1
+    assert "The current folder does not exist any more" in capsys.readouterr().err
+
+
+def test_state_folder_must_mean_the_same_everywhere(cli, tmp_path):
+    code, _, err = cli("status", env=cli.env | {"BEONHOPYO_HOME": "state2"})
+    assert code == 1 and "must be a full path" in err and not (tmp_path / "state2").exists()
+    env = cli.env | {"BEONHOPYO_HOME": "~/state3", "HOME": str(tmp_path), "USERPROFILE": str(tmp_path)}
+    assert cli("status", env=env)[0] == 0
+    assert (tmp_path / "state3" / "tickets.db").is_file() and not (tmp_path / "~").exists()
 
 
 def test_order_of_arrival(cli, tmp_path):

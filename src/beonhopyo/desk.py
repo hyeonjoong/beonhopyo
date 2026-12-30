@@ -46,7 +46,10 @@ CREATE TABLE pools(name TEXT PRIMARY KEY, pool TEXT NOT NULL);
 
 def home() -> Path:
     if own := os.environ.get("BEONHOPYO_HOME"):
-        return Path(own)
+        path = Path(os.path.expanduser(own))
+        if not path.is_absolute():  # it would be another desk in every folder, and nobody would notice
+            raise Problem(f'BEONHOPYO_HOME must be a full path, not "{own}". Otherwise every folder has tickets of its own.')
+        return path
     if sys.platform == "win32":
         base = os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local"
     elif sys.platform == "darwin":
@@ -146,7 +149,10 @@ class Desk:
             if not wrapped and who != UNNAMED:
                 other = self.db.execute("SELECT id, state FROM tickets WHERE who=? AND wrapped=0 ORDER BY state='waiting' DESC", (who,)).fetchone()
                 if other and other["state"] == "waiting":
-                    raise Problem(f"{who} is already waiting with ticket {other['id']}. Wait for it, or give it back and ask for everything in one request.")
+                    raise Problem(
+                        f"{who} is already waiting with ticket {other['id']}. Wait for it, or give it back and ask for everything in one request. "
+                        "If that is another agent, use a different name."
+                    )
                 if other:
                     now_or_never = (
                         f"{who} already holds ticket {other['id']}. Waiting for more while holding something can block everybody, so ask for everything at once."

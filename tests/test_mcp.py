@@ -34,6 +34,8 @@ def test_two_agents_over_mcp(tmp_path, monkeypatch):
         assert time.monotonic() - start < 30
         assert (await call("keep_ticket", ticket=2, minutes=30))["seconds_left"] in range(1740, 1801)
         assert "more than 0" in (await call("take_ticket", needs=["sim"], agent="c", minutes=0))["refused"]
+        monkeypatch.setenv("BEONHOPYO_TICKET", "2")  # as if this server ran under "beonhopyo run"
+        assert "already runs under ticket 2" in (await call("take_ticket", needs=["sim"], agent="d"))["refused"]
         s = await call("desk_status")
         assert [(t["ticket"], t["who"], t["got"]) for t in s["tickets"]] == [(2, "b", {"BEONHOPYO_SIM": "A"})]
 

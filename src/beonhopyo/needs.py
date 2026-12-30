@@ -144,6 +144,12 @@ def pool_from_text(text: str) -> Pool:
         return Pool(name, "size", cap=mb)
     if m := RATE.fullmatch(value):
         return _rate(name, int(m[1]), PER[m[2][0].lower()])
+    if re.match(r"[+-]?\.?\d", value) and ("," not in value or re.match(r"\d{1,3}(,\d{3})+(?!\d|\s*,)", value)):
+        # Taken as a name, 12G or 60/minutes would quietly become one thing that only one ticket can hold.
+        raise Problem(
+            f'"{value}" is not an amount this tool knows. Write 2, 12GB, 60/min or port:3000-3010, without commas in a number. '
+            f"If it is a name, declare it as names in {FILE}."
+        )
     return _names(name, [x.strip() for x in value.split(",")])
 
 
@@ -172,9 +178,17 @@ def _need_size(name: str, v) -> int:
     return mb
 
 
+def section(name: str) -> str:
+    """The heading of a pool in the TOML file. Only plain names may stand there without quotes."""
+    return f"[pool.{name}]" if re.fullmatch(r"[A-Za-z0-9_-]+", name) else f'[pool."{name}"]'
+
+
 def read_file(path: Path) -> dict[str, Pool]:
     try:
-        data = tomllib.loads(path.read_text(encoding="utf-8-sig"))
+        text = path.read_text(encoding="utf-8-sig")
+        if m := re.search(r"^[ \t]*\[pool\.([A-Za-z0-9_-]+[/.][A-Za-z0-9_./-]*)\]", text, re.M):
+            raise Problem(f"{path}: a name with a slash or a dot needs quotes there. Write {section(m[1])}.")
+        data = tomllib.loads(text)
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as e:
         raise Problem(f"Cannot read {path}: {e}") from e
     pools = data.pop("pool", {})
@@ -217,9 +231,12 @@ def parse_need(text: str, pools: dict[str, Pool]) -> Need:
         # A new name for a thing that exists once is fine, however similar: app1/testdb and app2/testdb.
         close = difflib.get_close_matches(name, [n for n, p in pools.items() if p != _count(n, 1)], 1, 0.75)
         if close:
-            raise Problem(f'There is no pool "{name}". Did you mean "{close[0]}"?')
+            raise Problem(
+                f'There is no pool "{name}". Did you mean "{close[0]}"? '
+                f'If "{name}" is something else that exists once, declare it: --pool "{name}=1", or {section(name)} with count = 1 in {FILE}.'
+            )
         if eq:
-            raise Problem(f'Pool "{name}" is not declared, so how much there is is unknown. Add --pool "{name}=..." or a [pool.{name}] section in {FILE}.')
+            raise Problem(f'Pool "{name}" is not declared, so how much there is is unknown. Add --pool "{name}=..." or a {section(name)} section in {FILE}.')
         pool = _count(name, 1)
     if pool.kind == "size":
         n = parse_size(amount) if eq else None

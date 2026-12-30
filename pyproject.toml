@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "beonhopyo"
-version = "0.1.0"
+version = "0.1.1"
 description = "Numbered tickets for ports, test databases, simulators and other things parallel agents on one machine must share."
 readme = "README.md"
 license = "MIT"

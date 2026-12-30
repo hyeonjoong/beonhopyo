@@ -45,6 +45,8 @@ Tell your agents about it in one line of CLAUDE.md or AGENTS.md:
 Other agents work on this machine. Run the tests as: beonhopyo run --need testdb -- npm test
 ```
 
+With several units of one kind, `BEONHOPYO_PORT` is a list such as `3000,3001`, and `BEONHOPYO_PORT_1` and `BEONHOPYO_PORT_2` are the single ones, in the order you asked.
+
 The variables are set for the command. To use one inside the command line itself, let a shell read it there: `beonhopyo run --need port:3000-3010 -- sh -c 'npm start -- --port $BEONHOPYO_PORT'`.
 
 ## What can be shared
@@ -60,7 +62,7 @@ A plain name such as `testdb` is something that exists once. A port needs no dec
 | an amount | `[pool.memory]` `total = "12GB"` | `--pool memory=12GB` | `--need memory=4GB` |
 | uses per time | `[pool.api]` `per_minute = 60` | `--pool api=60/min` | `--need api=5` |
 
-A name means the same pool in every project on the machine. If two projects have separate test databases, call them `shop/testdb` and `blog/testdb`.
+A name means the same pool in every project on the machine. If two projects have separate test databases, call them `shop/testdb` and `blog/testdb`. In the file such a name needs quotes: `[pool."shop/testdb"]`.
 
 ## Work that is not one command
 
@@ -86,7 +88,7 @@ claude mcp add beonhopyo -- beonhopyo serve
 
 ## What was tested
 
-- 62 tests on macOS (one more runs only on Windows), many with real processes and ports: kill -9 of the wrapper, of the command and of a waiting process, order of arrival, reused process numbers, 24 processes at once, and 4000 random operations checked against a separate model.
+- 76 tests on macOS (one more runs only on Windows), many with real processes and ports: kill -9 of the wrapper, of the command and of a waiting process, order of arrival, reused process numbers, 24 processes at once, and 4000 random operations checked against a separate model.
 - A 40 second run outside the test suite: 655 wrapped commands competing for GPUs, a database and ports, with kill -9 sent to 172 of the wrappers at random moments. No unit was ever used twice at the same time and nothing was left behind.
 - Five Claude Haiku agents at the same time were asked to run a 10 second check that needs a fixed port and a database file. One trial each way:
 

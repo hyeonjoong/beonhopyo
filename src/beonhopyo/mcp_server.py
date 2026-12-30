@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import asyncio
-import os
 import sqlite3
 from pathlib import Path
 from typing import Any
 
 from . import __version__
-from .cli import as_dict, label
+from .cli import as_dict, ask_by_hand, label
 from .desk import Desk
 from .needs import Problem, find_pools, parse_needs
 
@@ -27,7 +26,7 @@ def build(start="."):
     try:
         from mcp.server import MCPServer
     except ImportError as e:
-        raise Problem('MCP support is not installed. Run: pip install "beonhopyo[mcp]"') from e
+        raise Problem('MCP support is not installed. Run: pip install "beonhopyo[mcp] @ git+https://github.com/hyeonjoong/beonhopyo"') from e
     app = MCPServer("beonhopyo", instructions=GUIDE, version=__version__, log_level="WARNING")
 
     async def at_desk(work) -> dict[str, Any]:
@@ -53,7 +52,7 @@ def build(start="."):
             if not 0 < minutes <= 24 * 60:
                 raise Problem("minutes must be more than 0 and at most 1440.")
             wanted = parse_needs(needs, {**desk.known_pools(), **find_pools(Path(start).resolve(), desk.folder)})
-            t = desk.ask(wanted, label(agent), wrapped=False, pid=os.getpid(), seconds=minutes * 60)
+            t = ask_by_hand(desk, wanted, label(agent), minutes * 60)
             return as_dict(t if t.mine else desk.wait(t.id, max(0, min(wait_seconds, LONGEST_WAIT))))
 
         return await at_desk(work)
